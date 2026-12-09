@@ -29,14 +29,23 @@ All three take the payroll month plus the employee's tax and social security
 parameters (tax class, federal state, health insurance type, pension insurance,
 church tax, age, child allowances). Less common inputs (mini-job, midi-job,
 short-term employment, private health insurance amounts, tax factor, allowances)
-are available under **Additional Fields**.
+are available under **Additional Fields**. Mini-job and flat-rate tax apply to
+Gross to Net only.
+
+To pick the employee's health insurance fund, set either **Health Insurance
+Company Number** (Betriebsnummer) or **Health Insurance Name** under Additional
+Fields. The name is a search term (e.g. `Techniker`, `AOK Bayern`); the first
+match is used and it takes precedence over the company number. If neither is
+set, Techniker Krankenkasse is used.
 
 ### Health Insurance
 
+- **Get** – get a single statutory health insurance fund by its eight-digit
+  company number (Betriebsnummer), valid on a given date.
 - **List** – list statutory health insurance funds valid on a given date,
   including company numbers (Betriebsnummer) and supplementary contribution
   rates. Use the optional name filter to narrow the result. The company number
-  returned here is the value you pass as *Health Insurance Company Number* in a
+  returned here is the value you pass as _Health Insurance Company Number_ in a
   calculation.
 
 The **Month** and **Date** fields default to the current month / today when left
@@ -65,7 +74,7 @@ be asked for a payroll calculation directly.
 
 Each calculation returns one item with the full result (net pay, employer cost,
 individual tax and social security contributions). The health insurance list
-returns one item per fund.
+returns one item per fund; Get returns one item.
 
 Errors from the API are surfaced with their original message. If your balance is
 depleted, the node reports that you need to top up at
