@@ -1,5 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { handleLohnicaResponse } from '../shared';
+import { handleLohnicaResponse, validateCompanyNumber } from '../shared';
 
 const showForHealthInsurance = {
 	resource: ['healthInsurance'],
@@ -18,6 +18,21 @@ const healthInsuranceOperations: INodeProperties[] = [
 		noDataExpression: true,
 		displayOptions: { show: showForHealthInsurance },
 		options: [
+			{
+				name: 'Get',
+				value: 'get',
+				action: 'Get a statutory health insurance fund',
+				description: 'Get a statutory health insurance fund by its company number',
+				routing: {
+					request: {
+						method: 'GET',
+						url: `=/health-insurances/${dateExpression}`,
+						ignoreHttpStatusErrors: true,
+					},
+					send: { preSend: [validateCompanyNumber] },
+					output: { postReceive: [handleLohnicaResponse] },
+				},
+			},
 			{
 				name: 'List',
 				value: 'list',
@@ -45,8 +60,19 @@ const healthInsuranceFields: INodeProperties[] = [
 		type: 'string',
 		default: '',
 		placeholder: 'YYYY-MM-DD',
-		description: 'Date for which to retrieve the funds, in YYYY-MM-DD format. Leave empty for today.',
-		displayOptions: { show: { ...showForHealthInsurance, operation: ['list'] } },
+		description:
+			'Date for which to retrieve the data, in YYYY-MM-DD format. Leave empty for today.',
+		displayOptions: { show: { ...showForHealthInsurance, operation: ['get', 'list'] } },
+	},
+	{
+		displayName: 'Company Number',
+		name: 'companyNumber',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: 'e.g. 15027365',
+		description: 'Eight-digit company number (Betriebsnummer) of the health insurance fund',
+		displayOptions: { show: { ...showForHealthInsurance, operation: ['get'] } },
 	},
 	{
 		displayName: 'Options',

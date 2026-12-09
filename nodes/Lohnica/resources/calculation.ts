@@ -12,6 +12,14 @@ const showForCalculation = {
 };
 
 /**
+ * Mini-job and flat-rate tax only exist for gross-to-net. The other
+ * calculation endpoints accept no such fields and would silently ignore them.
+ */
+const showForGrossToNetOnly = {
+	'/operation': ['grossToNet'],
+};
+
+/**
  * The month is a path parameter. An empty field falls back to the current
  * month (YYYY-MM), so the node works out of the box without configuration.
  */
@@ -225,7 +233,8 @@ const additionalFields: INodeProperties[] = [
 				displayName: 'Employment Days',
 				name: 'employmentDays',
 				type: 'number',
-				default: 0,
+				default: 1,
+				typeOptions: { minValue: 1, maxValue: 70 },
 				description:
 					'Number of working days for short-term employment (max 70, or max 18 with flat-rate tax)',
 				routing: { send: { type: 'body', property: 'employment-days' } },
@@ -236,6 +245,7 @@ const additionalFields: INodeProperties[] = [
 				type: 'boolean',
 				default: false,
 				description: 'Whether to apply flat-rate taxation under Section 40a (1) EStG',
+				displayOptions: { show: showForGrossToNetOnly },
 				routing: { send: { type: 'body', property: 'flat-rate-tax' } },
 			},
 			{
@@ -243,8 +253,19 @@ const additionalFields: INodeProperties[] = [
 				name: 'healthInsuranceCompanyNumber',
 				type: 'string',
 				default: '',
-				description: 'Company number (Betriebsnummer) of the health insurance fund',
+				description:
+					'Company number (Betriebsnummer) of the health insurance fund. Ignored if Health Insurance Name is set. Defaults to Techniker Krankenkasse if neither is set.',
 				routing: { send: { type: 'body', property: 'health-insurance-company-number' } },
+			},
+			{
+				displayName: 'Health Insurance Name',
+				name: 'healthInsuranceSearch',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. Techniker',
+				description:
+					'Search term for the health insurance fund (e.g. "Techniker" or "AOK Bayern"). Takes precedence over the company number. The first match is used, so use a specific term; generic terms like "AOK" or "BKK" match many funds with different rates.',
+				routing: { send: { type: 'body', property: 'health-insurance-search' } },
 			},
 			{
 				displayName: 'Income Tax Factor',
@@ -268,6 +289,7 @@ const additionalFields: INodeProperties[] = [
 				type: 'boolean',
 				default: false,
 				description: 'Whether to calculate as a mini-job (marginal employment)',
+				displayOptions: { show: showForGrossToNetOnly },
 				routing: { send: { type: 'body', property: 'mini-job' } },
 			},
 			{

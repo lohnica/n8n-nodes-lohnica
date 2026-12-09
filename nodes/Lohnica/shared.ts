@@ -1,7 +1,8 @@
-import { NodeApiError } from 'n8n-workflow';
+import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 import type {
 	IDataObject,
 	IExecuteSingleFunctions,
+	IHttpRequestOptions,
 	IN8nHttpFullResponse,
 	INodeExecutionData,
 	INodePropertyOptions,
@@ -47,13 +48,35 @@ export async function handleLohnicaResponse(
 		});
 	}
 
-	const payload =
-		typeof body === 'object' && body !== null && 'data' in body ? body.data : body;
+	const payload = typeof body === 'object' && body !== null && 'data' in body ? body.data : body;
 
 	if (Array.isArray(payload)) {
 		return payload.map((entry) => ({ json: entry as IDataObject }));
 	}
 	return [{ json: (payload ?? {}) as IDataObject }];
+}
+
+/**
+ * Pre-send check for Health Insurance → Get. The company number is a path
+ * segment, so an empty or malformed value would silently turn the request into
+ * a different route (e.g. the list endpoint). Reject it before sending and put
+ * the normalised, encoded value into the URL.
+ */
+export async function validateCompanyNumber(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const raw = this.getNodeParameter('companyNumber', '') as unknown;
+	const companyNumber = String(raw ?? '').trim();
+	if (!/^\d{8}$/.test(companyNumber)) {
+		throw new NodeOperationError(
+			this.getNode(),
+			`Invalid company number "${companyNumber}". It must consist of exactly 8 digits.`,
+			{ itemIndex: this.getItemIndex() },
+		);
+	}
+	requestOptions.url = `${requestOptions.url}/${encodeURIComponent(companyNumber)}`;
+	return requestOptions;
 }
 
 export const incomeTaxClassOptions: INodePropertyOptions[] = [
